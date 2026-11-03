@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
-    <title>Inorbes — World's Richest Billionaires 2026</title>
-    <meta name="description" content="Live daily-updated rankings of the world's richest billionaires. Track net worth changes, market performance, and wealth trends in real time.">
+    <title>Inorbes — World's Richest Billionaires · Nov 2026</title>
+    <meta name="description" content="Live Forbes real-time rankings of the world's richest billionaires as of November 3, 2026. Track net worth changes, market performance, and wealth trends. Elon Musk leads at $870B.">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💎</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +19,9 @@
         <div class="loader-spinner"></div>
     </div>
 
+    <!-- Mobile Nav Backdrop Overlay -->
+    <div class="nav-overlay" id="nav-overlay"></div>
+
     <!-- Animated Background Particles -->
     <canvas id="particles-canvas"></canvas>
 
@@ -29,9 +32,6 @@
                 <span class="logo-icon">💎</span>
                 <span class="logo-text">In<span class="logo-accent">orbes</span></span>
             </div>
-            <button class="hamburger" id="hamburger" aria-label="Menu">
-                <span></span><span></span><span></span>
-            </button>
             <div class="nav-links" id="nav-links">
                 <a href="#rankings" class="nav-link active" id="nav-rankings">Rankings</a>
                 <a href="#news" class="nav-link" id="nav-news">News</a>
@@ -45,6 +45,9 @@
                     <span class="live-text">LIVE</span>
                 </div>
                 <div class="last-updated" id="last-updated">Updated just now</div>
+                <button class="hamburger" id="hamburger" aria-label="Toggle navigation menu">
+                    <span></span><span></span><span></span>
+                </button>
             </div>
         </div>
     </nav>
@@ -63,12 +66,12 @@
             </p>
             <div class="hero-stats">
                 <div class="hero-stat" id="hero-stat-total">
-                    <span class="hero-stat-value" data-target="3428">0</span>
+                    <span class="hero-stat-value" data-target="3028">0</span>
                     <span class="hero-stat-label">Billionaires</span>
                 </div>
                 <div class="hero-stat-divider"></div>
                 <div class="hero-stat" id="hero-stat-wealth">
-                    <span class="hero-stat-value">$20.1T</span>
+                    <span class="hero-stat-value">$17.8T</span>
                     <span class="hero-stat-label">Combined Wealth</span>
                 </div>
                 <div class="hero-stat-divider"></div>
@@ -120,9 +123,9 @@
     <section id="rankings">
         <div class="container">
             <div class="section-header">
-                <div class="section-badge">Forbes & Bloomberg Data</div>
+                <div class="section-badge" id="rankings-date-badge">Forbes Real-Time &middot; Live Today</div>
                 <h2 class="section-title">Billionaire <span class="gradient-text">Rankings</span></h2>
-                <p class="section-desc">Top 50 wealthiest individuals, updated with daily market movements</p>
+                <p class="section-desc">Top 50 wealthiest individuals — net worth updated today from Forbes Real-Time Billionaires</p>
             </div>
 
             <div class="filter-bar" id="filter-bar">
@@ -139,6 +142,10 @@
             </div>
 
             <!-- Full Rankings Table -->
+            <div class="table-mobile-hint">
+                <span class="hint-swipe">⇄ Swipe table to view stock & country</span>
+                <span class="hint-tap">👆 Tap row for full profile</span>
+            </div>
             <div class="rankings-table-wrapper">
                 <table class="rankings-table" id="rankings-table">
                     <thead>
@@ -165,9 +172,12 @@
     <section id="news">
         <div class="container">
             <div class="section-header">
-                <div class="section-badge">📰 Latest Headlines</div>
+                <div class="section-badge">📰 Today's Headlines</div>
                 <h2 class="section-title">Billionaire <span class="gradient-text">News</span></h2>
-                <p class="section-desc">Breaking stories and updates on the world's wealthiest individuals</p>
+                <p class="section-desc">Breaking stories on the world's wealthiest — <span id="news-date-label" style="color:var(--accent-gold);font-weight:600"></span></p>
+                <div class="news-daily-badge" id="news-daily-badge">
+                    <span>🔄</span><span>Stories refresh every day automatically</span>
+                </div>
             </div>
             <div class="news-grid" id="news-grid">
                 <!-- Populated by JS -->

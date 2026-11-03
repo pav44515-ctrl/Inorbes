@@ -1,0 +1,56 @@
+name: 🔄 Daily Net Worth & News Update
+
+on:
+  # ── Run every day at 00:30 UTC (6:00 AM IST)
+  schedule:
+    - cron: "30 0 * * *"
+
+  # ── Also allow manual trigger from GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  update-and-deploy:
+    name: Update Data → Deploy to Vercel
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout the repo
+      - name: ⬇️ Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # 2. Set up Node.js
+      - name: 🟢 Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # 3. Run the daily update script (updates net worths in data.js)
+      - name: 💰 Run daily net worth update
+        run: node daily-update.js
+
+      # 4. Commit & push if data.js changed
+      - name: 📦 Commit updated data.js
+        run: |
+          git config --global user.name  "Inorbes Bot"
+          git config --global user.email "bot@inorbes.vercel.app"
+          git add data.js
+          # Only commit if there are changes
+          git diff --staged --quiet || git commit -m "🤖 Daily update: net worth & news refresh $(date +'%Y-%m-%d')"
+
+      - name: 🚀 Push to GitHub
+        uses: ad-m/github-push-action@v0.8.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          branch: main
+
+      # 5. Trigger Vercel production deployment
+      - name: ▲ Deploy to Vercel
+        run: |
+          npm install -g vercel@latest
+          vercel --prod --yes --token ${{ secrets.VERCEL_TOKEN }} --scope ${{ secrets.VERCEL_SCOPE }}
+        working-directory: .
+        env:
+          VERCEL_ORG_ID:     ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

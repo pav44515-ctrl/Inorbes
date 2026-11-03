@@ -55,7 +55,9 @@
         resize();
         window.addEventListener("resize", resize);
 
-        for (let i = 0; i < 60; i++) {
+        const isMobile = window.innerWidth < 768;
+        const particleCount = isMobile ? 25 : 60;
+        for (let i = 0; i < particleCount; i++) {
             particles.push({
                 x: Math.random() * w, y: Math.random() * h,
                 vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
@@ -246,11 +248,26 @@
         const canvas = $("#wealth-chart");
         if (!canvas) return;
         const ctx = canvas.getContext("2d");
-        const rect = canvas.parentElement.getBoundingClientRect();
-        canvas.width = rect.width - 48;
-        canvas.height = 350;
-        const W = canvas.width, H = canvas.height;
-        const pad = { top: 20, right: 20, bottom: 40, left: 60 };
+        const container = canvas.parentElement;
+        if (!container) return;
+        const rect = container.getBoundingClientRect();
+        const isMobile = window.innerWidth < 600;
+        const isSmallMobile = window.innerWidth < 380;
+        const displayW = Math.max(260, Math.floor(rect.width - (isMobile ? 24 : 48)));
+        const displayH = isMobile ? 240 : 350;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.width = Math.floor(displayW * dpr);
+        canvas.height = Math.floor(displayH * dpr);
+        canvas.style.width = displayW + "px";
+        canvas.style.height = displayH + "px";
+        if (ctx.resetTransform) ctx.resetTransform();
+        ctx.scale(dpr, dpr);
+
+        const W = displayW, H = displayH;
+        const pad = isMobile 
+            ? { top: 15, right: isSmallMobile ? 8 : 14, bottom: 28, left: isSmallMobile ? 42 : 48 }
+            : { top: 20, right: 20, bottom: 40, left: 60 };
         const chartW = W - pad.left - pad.right;
         const chartH = H - pad.top - pad.bottom;
 
@@ -258,30 +275,33 @@
         const maxVal = Math.ceil(Math.max(...allVals) / 100) * 100;
 
         // Grid lines
-        ctx.strokeStyle = "rgba(255,255,255,0.05)";
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
         ctx.lineWidth = 1;
-        for (let i = 0; i <= 5; i++) {
-            const y = pad.top + (chartH / 5) * i;
+        const gridSteps = isMobile ? 4 : 5;
+        for (let i = 0; i <= gridSteps; i++) {
+            const y = pad.top + (chartH / gridSteps) * i;
             ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
-            ctx.fillStyle = "rgba(255,255,255,0.3)";
-            ctx.font = "11px Inter";
+            ctx.fillStyle = "rgba(255,255,255,0.4)";
+            ctx.font = isMobile ? "10px Inter, sans-serif" : "11px Inter, sans-serif";
             ctx.textAlign = "right";
-            ctx.fillText("$" + Math.round(maxVal - (maxVal / 5) * i) + "B", pad.left - 8, y + 4);
+            const val = Math.round(maxVal - (maxVal / gridSteps) * i);
+            ctx.fillText("$" + val + "B", pad.left - 6, y + 3.5);
         }
 
         // X labels
-        ctx.fillStyle = "rgba(255,255,255,0.3)";
+        ctx.fillStyle = "rgba(255,255,255,0.45)";
         ctx.textAlign = "center";
+        ctx.font = isMobile ? "10px Inter, sans-serif" : "11px Inter, sans-serif";
         CHART_DATA.labels.forEach((label, i) => {
             const x = pad.left + (chartW / (CHART_DATA.labels.length - 1)) * i;
-            ctx.fillText(label, x, H - 10);
+            ctx.fillText(label, x, H - (isMobile ? 8 : 12));
         });
 
         // Lines
         CHART_DATA.datasets.forEach(ds => {
             ctx.beginPath();
             ctx.strokeStyle = ds.color;
-            ctx.lineWidth = 2.5;
+            ctx.lineWidth = isMobile ? 2 : 2.5;
             ctx.lineJoin = "round";
             ds.data.forEach((v, i) => {
                 const x = pad.left + (chartW / (ds.data.length - 1)) * i;
@@ -295,7 +315,7 @@
                 const x = pad.left + (chartW / (ds.data.length - 1)) * i;
                 const y = pad.top + chartH - (v / maxVal) * chartH;
                 ctx.beginPath();
-                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.arc(x, y, isMobile ? 3 : 4, 0, Math.PI * 2);
                 ctx.fillStyle = ds.color;
                 ctx.fill();
             });
@@ -322,10 +342,17 @@
             </div>`).join("");
     }
 
-    // ── Footer Date ──
-    function setFooterDate() {
-        const el = $("#footer-date");
-        if (el) el.textContent = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    // ── Dynamic Dates ──
+    function setDynamicDates() {
+        const footerEl = $("#footer-date");
+        if (footerEl) {
+            footerEl.textContent = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+        const rankBadge = $("#rankings-date-badge");
+        if (rankBadge) {
+            const todayStr = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+            rankBadge.innerHTML = `Forbes Real-Time &middot; ${todayStr}`;
+        }
     }
 
     // ── Nav scroll behavior ──
@@ -353,17 +380,43 @@
     function initHamburger() {
         const btn = document.getElementById('hamburger');
         const links = document.getElementById('nav-links');
+        const overlay = document.getElementById('nav-overlay');
         if (!btn || !links) return;
-        btn.addEventListener('click', () => {
-            btn.classList.toggle('active');
-            links.classList.toggle('open');
+
+        function setMenu(open) {
+            btn.classList.toggle('active', open);
+            links.classList.toggle('open', open);
+            if (overlay) overlay.classList.toggle('active', open);
+            document.body.classList.toggle('nav-open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMenu(!links.classList.contains('open'));
         });
+
+        if (overlay) {
+            overlay.addEventListener('click', () => setMenu(false));
+        }
+
         // Close menu when a link is clicked
         links.querySelectorAll('.nav-link').forEach(link => {
-            link.addEventListener('click', () => {
-                btn.classList.remove('active');
-                links.classList.remove('open');
-            });
+            link.addEventListener('click', () => setMenu(false));
+        });
+
+        // Close on Escape key
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && links.classList.contains('open')) {
+                setMenu(false);
+            }
+        });
+
+        // Auto close if resized to desktop
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900 && links.classList.contains('open')) {
+                setMenu(false);
+            }
         });
     }
 
@@ -482,7 +535,15 @@
     function buildNews() {
         const grid = $("#news-grid");
         if (!grid || typeof NEWS_DATA === 'undefined') return;
-        
+
+        // Set today's date label dynamically
+        const dateLabel = document.getElementById("news-date-label");
+        if (dateLabel) {
+            dateLabel.textContent = new Date().toLocaleDateString("en-US", {
+                weekday: "long", year: "numeric", month: "long", day: "numeric"
+            });
+        }
+
         grid.innerHTML = NEWS_DATA.map(news => `
             <a href="${news.url}" class="news-card" target="_blank" rel="noopener">
                 <div class="news-meta">
@@ -578,7 +639,7 @@
         buildMetrics();
         drawChart();
         buildTrends();
-        setFooterDate();
+        setDynamicDates();
         initNav();
         initHamburger();
         initScrollTop();
