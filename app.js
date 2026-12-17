@@ -173,7 +173,7 @@
                 <td class="rank-cell">#${b.rank}</td>
                 <td><div class="name-cell">
                     ${avatarHTML(b, 'sm')}
-                    <div><div class="name-info-name">${b.name}</div><div class="name-info-age">Age: ${b.age}</div></div>
+                    <div><div class="name-info-name">${b.name}</div><div class="name-info-age">${b.age ? `Age: ${b.age}` : 'Estate'}</div></div>
                 </div></td>
                 <td class="worth-cell">$${b.currentWorth}B</td>
                 <td class="change-cell ${cls}">${arrow} $${Math.abs(b.change.amount)}B</td>
